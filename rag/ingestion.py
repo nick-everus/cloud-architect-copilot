@@ -6,10 +6,14 @@ splits them into chunks, and stores embeddings in ChromaDB.
 """
 
 import os
+import sys
 from pathlib import Path
 
-from langchain.text_splitter import RecursiveCharacterTextSplitter
+from langchain_text_splitters import RecursiveCharacterTextSplitter
 from langchain_community.document_loaders import DirectoryLoader, TextLoader
+
+# Ensure project root is on PYTHONPATH when running as a script.
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 from services.embedding_provider import get_embeddings
 from utils.logging import get_logger
