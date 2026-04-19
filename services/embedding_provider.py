@@ -2,8 +2,9 @@
 Embedding provider factory.
 
 Returns an embedding model for use by the RAG pipeline. Supports:
-- OpenAI embeddings (requires OPENAI_API_KEY)
-- Sentence Transformers (local, no API key needed)
+- Local Hugging Face sentence-transformer embeddings (default)
+- OpenAI embeddings (optional, requires OPENAI_API_KEY)
+- Stub embeddings for tests and offline fallbacks
 """
 
 import os
@@ -14,11 +15,14 @@ def get_embeddings() -> Embeddings:
     """
     Return a configured embedding model.
 
-    Uses OpenAI text-embedding-3-small if OPENAI_API_KEY is set,
-    otherwise falls back to a local sentence-transformer model.
+    Defaults to a local sentence-transformer model so RAG ingestion works
+    without any external API key.
     """
     openai_key = os.getenv("OPENAI_API_KEY", "")
-    embedding_provider = os.getenv("EMBEDDING_PROVIDER", "").lower()
+    embedding_provider = os.getenv("EMBEDDING_PROVIDER", "").strip().lower()
+
+    if embedding_provider == "stub":
+        return _StubEmbeddings()
 
     if embedding_provider == "openai" or (not embedding_provider and openai_key):
         return _make_openai_embeddings()
@@ -40,7 +44,13 @@ def _make_local_embeddings() -> Embeddings:
     try:
         from langchain_huggingface import HuggingFaceEmbeddings
 
-        return HuggingFaceEmbeddings(model_name="all-MiniLM-L6-v2")
+        return HuggingFaceEmbeddings(
+            model_name=os.getenv(
+                "LOCAL_EMBEDDING_MODEL",
+                "sentence-transformers/all-MiniLM-L6-v2",
+            ),
+            encode_kwargs={"normalize_embeddings": True},
+        )
     except ImportError:
         return _StubEmbeddings()
 

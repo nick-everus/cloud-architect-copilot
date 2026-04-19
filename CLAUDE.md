@@ -49,7 +49,12 @@ Core libraries:
 LangGraph
 LangChain
 Pydantic
-OpenAI or Anthropic APIs
+Ollama for local-first model execution
+
+Optional cloud model integrations:
+
+OpenAI APIs
+Anthropic APIs
 
 Optional libraries:
 

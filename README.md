@@ -67,7 +67,7 @@ cloud-architect-copilot/
 │   ├── architecture_plan.py     # ArchitecturePlanResponse schema
 │   └── cost_estimate.py         # CostEstimate schema
 ├── services/
-│   ├── llm_provider.py          # LLM factory (Anthropic / OpenAI / stub)
+│   ├── llm_provider.py          # LLM factory (Ollama / Anthropic / OpenAI / stub)
 │   └── embedding_provider.py    # Embedding factory
 ├── utils/
 │   ├── logging.py               # Standard logging setup
@@ -86,7 +86,9 @@ cloud-architect-copilot/
 ### Prerequisites
 
 - Python 3.12+
-- An Anthropic or OpenAI API key (optional — the system runs with stub responses without one)
+- Ollama installed locally and listening on `http://localhost:11434`
+- An Ollama model available locally
+- Anthropic/OpenAI API keys are optional overrides, not required
 
 ### Steps
 
@@ -102,11 +104,16 @@ source .venv/bin/activate
 # 3. Install dependencies
 pip install -r requirements.txt
 
-# 4. Configure environment
-cp .env.example .env
-# Edit .env and add your ANTHROPIC_API_KEY or OPENAI_API_KEY
+# 4. Make sure your Ollama model is available locally
+ollama list
+# If needed, pull the Hugging Face-backed model you want to use:
+# ollama pull hf.co/<namespace>/<repo>:<quantization-tag>
 
-# 5. (Optional) Ingest the local knowledge base into ChromaDB
+# 5. Configure environment
+cp .env.example .env
+# Edit .env and set OLLAMA_MODEL to the exact tag shown by `ollama list`
+
+# 6. (Optional) Ingest the local knowledge base into ChromaDB
 python rag/ingestion.py
 ```
 
@@ -126,11 +133,17 @@ Interactive API docs: `http://localhost:8000/docs`
 
 | Variable | Default | Description |
 |---|---|---|
-| `LLM_PROVIDER` | auto-detected | `anthropic` or `openai` |
-| `ANTHROPIC_API_KEY` | — | Anthropic API key |
+| `LLM_PROVIDER` | `ollama` | `ollama`, `anthropic`, `openai`, or `stub` |
+| `OLLAMA_BASE_URL` | `http://localhost:11434` | Base URL for your local Ollama server |
+| `OLLAMA_MODEL` | `llama3.2:3b` | Ollama model tag to use; can also be a `hf.co/...` import |
+| `OLLAMA_NUM_PREDICT` | `4096` | Max tokens to generate per response |
+| `EMBEDDING_PROVIDER` | `local` | `local`, `openai`, or `stub` |
+| `LOCAL_EMBEDDING_MODEL` | `sentence-transformers/all-MiniLM-L6-v2` | Local embedding model used for RAG |
+| `ANTHROPIC_API_KEY` | — | Optional Anthropic API key |
 | `ANTHROPIC_MODEL` | `claude-sonnet-4-6` | Anthropic model ID |
-| `OPENAI_API_KEY` | — | OpenAI API key |
+| `OPENAI_API_KEY` | — | Optional OpenAI API key |
 | `OPENAI_MODEL` | `gpt-4o` | OpenAI model ID |
+| `HOST` | `0.0.0.0` | Server host |
 | `PORT` | `8000` | Server port |
 | `LOG_LEVEL` | `INFO` | Logging level |
 | `RELOAD` | `false` | Enable uvicorn auto-reload |
@@ -205,9 +218,11 @@ curl -s -X POST http://localhost:8000/plan \
 
 ## Running Without an API Key
 
-The system is designed to run end-to-end even without a configured LLM API key.
-In this mode, each agent returns high-quality fallback responses so you can
-validate the pipeline before adding credentials.
+The default setup runs locally with Ollama plus local Hugging Face embeddings,
+so no Anthropic or OpenAI key is required.
+
+If Ollama is unavailable or no model is configured, the agents fall back to
+built-in stub responses so you can still validate the pipeline wiring.
 
 ---
 

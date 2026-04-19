@@ -8,7 +8,9 @@ to verify the pipeline runs end-to-end without errors.
 import os
 import pytest
 
-# Ensure no real API keys are used in tests
+# Ensure tests are deterministic and never depend on local/cloud model runtimes.
+os.environ["LLM_PROVIDER"] = "stub"
+os.environ["EMBEDDING_PROVIDER"] = "stub"
 os.environ.pop("ANTHROPIC_API_KEY", None)
 os.environ.pop("OPENAI_API_KEY", None)
 
